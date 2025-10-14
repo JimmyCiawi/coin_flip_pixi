@@ -71,13 +71,16 @@ export class Coin extends Container {
         this.targetSide = targetSide;
 
         // Calculate number of flips needed
-        const baseFlips = 5;
+        // If current side equals target side, we need odd number of flips
+        // If current side is different from target side, we need even number of flips
+        const baseFlips = 3; // Minimum number of flips
         this.totalFlips = baseFlips;
 
-        // If current side is different from start side, add one more flip
-        if ((this.currentSide === 'B' && targetSide === 'B') ||
-            (this.currentSide === 'A' && targetSide === 'A')) {
-            this.totalFlips++;
+        // Add extra flip if needed to ensure we end on correct side
+        if (this.currentSide === targetSide) {
+            this.totalFlips = baseFlips * 2 + 1; // Ensure odd number of flips
+        } else {
+            this.totalFlips = baseFlips * 2; // Ensure even number of flips
         }
 
         this.onStateChange('playing');
@@ -87,25 +90,27 @@ export class Coin extends Container {
     private animate() {
         if (!this.isAnimating) return;
 
-        // Determine which sequence to use based on current state
+        // Determine direction of flip based on current state and target
+        const startSide = this.currentSide;
         let isFlippingToB: boolean;
 
         if (this.flipCount === 0) {
-            // First flip: determine direction based on current side and target
-            isFlippingToB = (this.currentSide === 'A' && this.targetSide === 'B') ||
-                (this.currentSide === 'B' && this.targetSide === 'A' && this.totalFlips % 2 === 0);
+            // For first flip, if we're on side A and target is A, we need to go to B first
+            // If we're on side A and target is B, we go to B
+            // If we're on side B and target is A, we go to A
+            // If we're on side B and target is B, we need to go to A first
+            isFlippingToB = (startSide === 'A');
         } else {
-            // Subsequent flips: alternate direction
+            // After first flip, just alternate
             isFlippingToB = this.flipCount % 2 === 0;
         }
 
-        // Always use framesAtoB, but reverse the sequence when needed
+        // Calculate frame index based on direction
         const frameIndex = isFlippingToB ?
             this.currentFrame : // A to B sequence
-            (this.framesAtoB.length - 1) - this.currentFrame; // B to A sequence
-
-        // Update texture
+            (this.framesAtoB.length - 1) - this.currentFrame; // B to A sequence        // Update texture
         this.currentSprite.texture = this.framesAtoB[frameIndex];
+        console.log(`Frame Index: ${frameIndex}, Flip Count: ${this.flipCount}, Is Flipping To B: ${isFlippingToB}`);
 
         // Handle scaling - only flip for B->A middle frames
         const shouldFlipScale = !isFlippingToB &&
